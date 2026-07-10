@@ -10033,7 +10033,7 @@ void clif_name( const block_list* src, const block_list* bl, send_target target 
 				safestrncpy( packet.position_name, md->guardian_data->castle->castle_name, NAME_LENGTH );
 
 				clif_send(&packet, sizeof(packet), src, target);
-			}else if( battle_config.show_mob_info ){
+			}else if( battle_config.show_mob_info && !md->champion_monster ){
 				PACKET_ZC_ACK_REQNAMEALL packet = { 0 };
 
 				packet.packet_id = HEADER_ZC_ACK_REQNAMEALL;
@@ -10066,16 +10066,27 @@ void clif_name( const block_list* src, const block_list* bl, send_target target 
 
 				packet.packet_id = HEADER_ZC_ACK_REQNAMEALL_NPC;
 				packet.gid = bl->id;
-				safestrncpy(packet.name, md->name, NAME_LENGTH);
+
+				if (md->champion_monster) {
+					safestrncpy(packet.name, map_msg_txt(BL_CAST(BL_PC, src), 2000 + md->champion_monster), NAME_LENGTH);
 
 #if PACKETVER_MAIN_NUM >= 20180207 || PACKETVER_RE_NUM >= 20171129 || PACKETVER_ZERO_NUM >= 20171130
-				const unit_data* ud = unit_bl2ud(bl);
-
-				if (ud != nullptr) {
-					memcpy(packet.title, ud->title, NAME_LENGTH);
-					packet.groupId = ud->group_id;
-				}
+					char mobhp[100];
+					sprintf(mobhp, "%s - %s (HP: %u%%)", map_msg_txt(BL_CAST(BL_PC, src), 2000 + md->champion_monster), md->name, get_percentage(md->status.hp, md->status.max_hp));
+					safestrncpy(packet.title, mobhp, NAME_LENGTH);
+					packet.groupId = battle_config.group_id_monster_champion;
 #endif
+				} else {
+					safestrncpy(packet.name, md->name, NAME_LENGTH);
+#if PACKETVER_MAIN_NUM >= 20180207 || PACKETVER_RE_NUM >= 20171129 || PACKETVER_ZERO_NUM >= 20171130
+					const unit_data* ud = unit_bl2ud(bl);
+
+					if (ud != nullptr) {
+						memcpy(packet.title, ud->title, NAME_LENGTH);
+						packet.groupId = ud->group_id;
+					}
+#endif
+				}
 
 				clif_send(&packet, sizeof(packet), src, target);
 			}
